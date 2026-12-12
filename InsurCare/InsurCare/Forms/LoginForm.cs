@@ -12,6 +12,7 @@ namespace InsurCare.Forms
         private readonly TextBox _login = new TextBox();
         private readonly TextBox _password = new TextBox();
         private readonly Button _loginButton = new Button();
+        private readonly Button _settingsButton = new Button();
         private readonly Label _status = new Label();
 
         public LoginForm()
@@ -43,15 +44,21 @@ namespace InsurCare.Forms
             var l2 = new Label { Text = "Пароль:", Location = new Point(30, 113), Size = new Size(85, 25) };
 
             _loginButton.Text = "Увійти";
-            _loginButton.Location = new Point(150, 155);
-            _loginButton.Size = new Size(120, 35);
+            _loginButton.Location = new Point(25, 155);
+            _loginButton.Size = new Size(115, 35);
             _loginButton.Click += LoginButton_Click;
+
+            _settingsButton.Text = "Налаштування БД";
+            _settingsButton.Location = new Point(150, 155);
+            _settingsButton.Size = new Size(160, 35);
+            _settingsButton.Click += SettingsButton_Click;
 
             _status.Location = new Point(30, 205);
             _status.Size = new Size(350, 30);
             _status.ForeColor = Color.Firebrick;
 
-            Controls.AddRange(new Control[] { title, l1, l2, _login, _password, _loginButton, _status });
+            Controls.AddRange(new Control[] { title, l1, l2, _login, _password,
+                                              _loginButton, _settingsButton, _status });
             ThemeHelper.Apply(this, settings.Theme);
             _status.ForeColor = Color.Firebrick;
         }
@@ -86,8 +93,23 @@ namespace InsurCare.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Помилка підключення до бази даних: " + ex.Message,
-                    "Помилка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                string details = DBUtils.DescribeProblem();
+                MessageBox.Show(
+                    "Не вдалося підключитися до MySQL: " + ex.Message + "\n\n" + details +
+                    "\n\nДля зміни параметрів натисніть «Налаштування БД».",
+                    "Помилка підключення", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _status.Text = "Немає підключення до бази даних";
+            }
+        }
+
+        private void SettingsButton_Click(object sender, EventArgs e)
+        {
+            using (var dialog = new ConnectionSettingsForm())
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                var s = SettingsService.Load();
+                DbSettings.Apply(s.Host, s.Port, s.Database, s.Username, s.Password);
+                _status.Text = "Параметри підключення оновлено";
             }
         }
     }

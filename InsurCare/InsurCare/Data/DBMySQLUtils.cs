@@ -15,7 +15,9 @@ namespace InsurCare.Data
                    "Database=" + database + ";" +
                    "Uid=" + username + ";" +
                    "Pwd=" + password + ";" +
-                   "CharSet=utf8mb4;";
+                   "CharSet=utf8mb4;" +
+                   "Connect Timeout=5;" +
+                   "SslMode=none;";
         }
 
         public static MySqlConnection GetDBConnection(string host, int port, string database,

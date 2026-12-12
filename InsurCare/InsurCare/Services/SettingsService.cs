@@ -18,7 +18,7 @@ namespace InsurCare.Services
         public class AppSettings
         {
             public string Theme { get; set; } = "Light";
-            public string Host { get; set; } = "localhost";
+            public string Host { get; set; } = "127.0.0.1";
             public int Port { get; set; } = 3306;
             public string Database { get; set; } = "insurcare";
             public string Username { get; set; } = "root";
@@ -38,6 +38,7 @@ namespace InsurCare.Services
 
                 result.Theme = Value(root, "Theme", result.Theme);
                 result.Host = Value(root, "Host", result.Host);
+                if (result.Host == "localhost") result.Host = "127.0.0.1";
                 result.Database = Value(root, "Database", result.Database);
                 result.Username = Value(root, "Username", result.Username);
                 result.Password = Value(root, "Password", result.Password);

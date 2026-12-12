@@ -34,4 +34,7 @@ INSERT INTO claims (policy_id, client_id, accident_date, description, conclusion
 INSERT INTO payouts (claim_id, client_id, amount, payout_date, type) VALUES
  (1, 1, 6300.00, '2026-03-20', 'KASKO'),
  (2, 2, 5400.00, '2026-04-25', 'KASKO'),
- (4, 1, 4100.00, '2026-06-10', 'KASKO');
+ (4, 1, 4100.00, '2026-06-10', 'KASKO'),
+ -- Додаткові виплати для демонстрації антифрод-перевірки (клієнт 1 => 4 виплати)
+ (1, 1, 2200.00, '2026-07-12', 'KASKO'),
+ (4, 1, 1800.00, '2026-08-03', 'KASKO');
