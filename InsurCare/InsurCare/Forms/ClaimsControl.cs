@@ -102,8 +102,8 @@ namespace InsurCare.Forms
             try { Repository.DeleteClaim(id); LoadData(); }
             catch (Exception ex)
             {
-                MessageBox.Show("Помилка видалення: " + ex.Message, "Помилка",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Не вдалося видалити випадок: " + ex.Message,
+                    "Помилка видалення", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

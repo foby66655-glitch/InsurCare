@@ -87,7 +87,11 @@ namespace InsurCare.Forms
                 return;
             }
             int id = Convert.ToInt32(_grid.SelectedRows[0].Cells["id"].Value);
-            if (MessageBox.Show("Видалити обраний поліс?", "Підтвердження",
+            int claims = Repository.GetPolicyClaimCount(id);
+            string question = claims > 0
+                ? $"Поліс має {claims} страхових випадків. Видалити поліс разом із ними?"
+                : "Видалити обраний поліс?";
+            if (MessageBox.Show(question, "Підтвердження",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
@@ -96,8 +100,9 @@ namespace InsurCare.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Помилка видалення: " + ex.Message, "Помилка",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Не вдалося видалити поліс: " + ex.Message +
+                    "\n\nМожливо, є пов'язані записи, які вже змінено іншим користувачем.",
+                    "Помилка видалення", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

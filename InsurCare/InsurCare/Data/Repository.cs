@@ -59,9 +59,51 @@ namespace InsurCare.Data
                 new MySqlParameter("@status", status), new MySqlParameter("@id", id));
         }
 
+        /// <summary>Кількість страхових випадків, пов'язаних із полісом.</summary>
+        public static int GetPolicyClaimCount(int id)
+        {
+            using (var conn = DBUtils.GetDBConnection())
+            {
+                conn.Open();
+                using (var cmd = new MySqlCommand(
+                    "SELECT COUNT(*) FROM claims WHERE policy_id = @id", conn))
+                {
+                    cmd.Parameters.AddWithValue("@id", id);
+                    return Convert.ToInt32(cmd.ExecuteScalar());
+                }
+            }
+        }
+
+        /// <summary>
+        /// Видалення поліса разом із залежними записами (клейми, фото, виплати)
+        /// в одній транзакції — інакше зовнішні ключі забороняють видалення.
+        /// </summary>
         public static void DeletePolicy(int id)
         {
-            Execute("DELETE FROM policies WHERE id = @id", new MySqlParameter("@id", id));
+            using (var conn = DBUtils.GetDBConnection())
+            {
+                conn.Open();
+                using (var tran = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        RunInTran(tran, conn,
+                            "DELETE py FROM payouts py INNER JOIN claims c ON c.id = py.claim_id " +
+                            "WHERE c.policy_id = @id", id);
+                        RunInTran(tran, conn,
+                            "DELETE ph FROM claim_photos ph INNER JOIN claims c ON c.id = ph.claim_id " +
+                            "WHERE c.policy_id = @id", id);
+                        RunInTran(tran, conn, "DELETE FROM claims WHERE policy_id = @id", id);
+                        RunInTran(tran, conn, "DELETE FROM policies WHERE id = @id", id);
+                        tran.Commit();
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
+            }
         }
 
         // ---------- Страхові випадки (CRUD) ----------
@@ -105,9 +147,37 @@ namespace InsurCare.Data
                 new MySqlParameter("@id", id));
         }
 
+        /// <summary>Видалення випадку разом із фото та виплатами в одній транзакції.</summary>
         public static void DeleteClaim(int id)
         {
-            Execute("DELETE FROM claims WHERE id = @id", new MySqlParameter("@id", id));
+            using (var conn = DBUtils.GetDBConnection())
+            {
+                conn.Open();
+                using (var tran = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        RunInTran(tran, conn, "DELETE FROM payouts WHERE claim_id = @id", id);
+                        RunInTran(tran, conn, "DELETE FROM claim_photos WHERE claim_id = @id", id);
+                        RunInTran(tran, conn, "DELETE FROM claims WHERE id = @id", id);
+                        tran.Commit();
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        private static void RunInTran(MySqlTransaction tran, MySqlConnection conn, string sql, int id)
+        {
+            using (var cmd = new MySqlCommand(sql, conn, tran))
+            {
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.ExecuteNonQuery();
+            }
         }
 
         public static Claim GetClaim(int id)
